@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0d0b14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Arcana Lens — Tarot Spread Interpreter</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Cinzel & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Custom Theme -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        celestial: '#0d0b14',
+                        cardBg: '#161224',
+                        cardBgHover: '#201a33',
+                        gold: '#d4af37',
+                        goldSoft: '#e5c96b',
+                        violetMuted: '#7c5cbf',
+                        cream: '#f4efe6',
+                        borderStar: '#2d2445',
+                        whatsapp: '#25d366',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #0d0b14;
+            color: #f4efe6;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(124, 92, 191, 0.14), transparent 35%),
+                radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.08), transparent 32%),
+                radial-gradient(circle at 50% 90%, rgba(124, 92, 191, 0.10), transparent 40%);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .tap-btn:active {
+            transform: scale(0.96);
+        }
+        .card-emblem {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .emblem-reversed {
+            transform: rotate(180deg);
+        }
+        .gold-glow {
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.16);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-gold selection:text-celestial">
+
+    <!-- Main Container -->
+    <div id="app" class="w-full max-w-2xl mx-auto flex flex-col min-h-screen px-3 pt-3 pb-14">
+
+        <!-- 1. HEADER & CONTROLS -->
+        <header class="bg-cardBg/95 border border-borderStar rounded-2xl p-3.5 mb-3 shadow-xl backdrop-blur-sm">
+            <!-- Top Title Row -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <!-- Minimal Celestial SVG Icon -->
+                    <div class="w-9 h-9 rounded-xl bg-celestial border border-gold/40 flex items-center justify-center shrink-0 gold-glow">
+                        <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/>
+                            <circle cx="12" cy="12" r="2.2" fill="currentColor" opacity="0.7"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-display font-bold text-base sm:text-lg tracking-wide text-gold truncate">Arcana Lens</h1>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violetMuted/20 border border-violetMuted/45 text-cream/90 shrink-0">78-Card Offline Deck</span>
+                        </div>
+                        <p class="text-[11px] text-cream/60 truncate">Tarot Spread Interpreter</p>
+                    </div>
+                </div>
+
+                <!-- Header Utility Buttons -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="open-history-btn" title="Reading Journal" class="tap-btn px-2.5 py-2 rounded-xl bg-celestial border border-borderStar text-cream/90 hover:border-gold/50 text-xs font-semibold flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                        <span class="hidden sm:inline">Journal</span>
+                        <span id="history-count" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-gold/20 text-gold">0</span>
+                    </button>
+                    <button id="clear-spread-btn" title="Clear Spread" class="tap-btn p-2 rounded-xl bg-celestial border border-borderStar text-rose-400 hover:border-rose-400/50 transition" aria-label="Clear Spread">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Spread Size & Preset Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+                <!-- 3-Card vs 5-Card Toggle -->
+                <div class="flex bg-celestial p-1 rounded-xl border border-borderStar">
+                    <button id="size-3-btn" type="button" class="tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gold text-celestial transition">3-Card Spread</button>
+                    <button id="size-5-btn" type="button" class="tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-cream/75 hover:text-cream transition">5-Card Spread</button>
+                </div>
+
+                <!-- Preset Selector -->
+                <select id="preset-select" aria-label="Spread Frame Preset" class="bg-celestial border border-borderStar rounded-xl px-3 py-2 text-xs font-semibold text-cream focus:outline-none focus:border-gold">
+                    <!-- Populated via JS -->
+                </select>
+            </div>
+
+            <!-- Optional Querent / Question Input -->
+            <div class="flex gap-2">
+                <input id="querent-input" type="text" placeholder="Optional: Querent name or question (e.g., 'Maya — Next career move?')" class="flex-1 bg-celestial border border-borderStar rounded-xl px-3 py-2 text-xs text-cream placeholder-cream/40 focus:outline-none focus:border-gold" />
+                <button id="shuffle-draw-btn" type="button" class="tap-btn shrink-0 px-3 py-2 rounded-xl bg-violetMuted/25 border border-violetMuted/55 text-cream text-xs font-bold hover:bg-violetMuted/40 transition flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Draw</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. INTERACTIVE LEFT-TO-RIGHT CARD SLOTS -->
+        <section class="mb-3">
+            <div class="flex items-center justify-between px-1 mb-2">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-cream/65">Spread Positions (Left → Right)</h2>
+                <span class="text-[10px] text-cream/50">Tap label to edit • Tap slot to pick</span>
+            </div>
+            <div id="slots-container" class="flex gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory no-scrollbar">
+                <!-- Dynamically rendered 3 or 5 slots -->
+            </div>
+        </section>
+
+        <!-- 3. SHARE & JOURNAL ACTION BAR -->
+        <section id="action-bar" class="hidden grid grid-cols-3 gap-2 mb-3 animate-fade-in">
+            <button id="whatsapp-share-btn" type="button" class="tap-btn col-span-1 py-2.5 px-2 rounded-xl bg-whatsapp text-celestial font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-whatsapp/15 hover:brightness-110 transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.6 5.95L0 24l6.33-1.66a11.88 11.88 0 005.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.86 9.86 0 01-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.82 9.82 0 012.9 7c0 5.45-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/>
+                </svg>
+                <span>WhatsApp</span>
+            </button>
+            <button id="copy-reading-btn" type="button" class="tap-btn col-span-1 py-2.5 px-2 rounded-xl bg-cardBg border border-gold/45 text-gold font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-gold/10 transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span>Copy</span>
+            </button>
+            <button id="save-journal-btn" type="button" class="tap-btn col-span-1 py-2.5 px-2 rounded-xl bg-cardBg border border-violetMuted/55 text-cream font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-violetMuted/20 transition">
+                <svg class="w-4 h-4 shrink-0 text-violetMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                </svg>
+                <span>Save</span>
+            </button>
+        </section>
+
+        <!-- 4. INSTANT READING & INTERPRETATION PANEL -->
+        <main id="interpretation-panel" class="space-y-3">
+            <!-- Empty state or dynamic Synthesis + Per-card breakdown -->
+        </main>
+
+    </div>
+
+    <!-- CARD PICKER MODAL -->
+    <div id="picker-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-cardBg border border-borderStar rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[88vh] flex flex-col shadow-2xl animate-fade-in">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-borderStar shrink-0">
+                <div>
+                    <h3 id="picker-title" class="font-display font-bold text-base text-gold">Select Card</h3>
+                    <p id="picker-subtitle" class="text-[11px] text-cream/60">78-Card Rider-Waite-Smith Deck</p>
+                </div>
+                <button id="close-picker-btn" class="tap-btn p-1.5 rounded-lg text-cream/60 hover:text-cream hover:bg-celestial">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Search & Suit Filter Tabs -->
+            <div class="p-3 border-b border-borderStar shrink-0 space-y-2.5 bg-celestial/50">
+                <input id="card-search-input" type="text" placeholder="Search card name or keyword (e.g., 'Tower', 'love')..." class="w-full bg-celestial border border-borderStar rounded-xl px-3.5 py-2 text-xs text-cream placeholder-cream/40 focus:outline-none focus:border-gold" />
+                <div id="suit-tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button data-suit="All" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-gold text-celestial transition">All (78)</button>
+                    <button data-suit="Major" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-cream/80 transition">Major (22)</button>
+                    <button data-suit="Wands" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-amber-300/90 transition">Wands</button>
+                    <button data-suit="Cups" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-sky-300/90 transition">Cups</button>
+                    <button data-suit="Swords" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-slate-300 transition">Swords</button>
+                    <button data-suit="Pentacles" class="suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-emerald-300/90 transition">Pentacles</button>
+                </div>
+            </div>
+
+            <!-- Scrollable Card List -->
+            <div id="picker-list" class="p-3 overflow-y-auto space-y-1.5">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- READING JOURNAL / HISTORY DRAWER -->
+    <div id="history-drawer" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex justify-end">
+        <div class="bg-cardBg border-l border-borderStar w-full max-w-md h-full flex flex-col shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between px-4 py-3.5 border-b border-borderStar shrink-0">
+                <div>
+                    <h3 class="font-display font-bold text-base text-gold">Reading Journal</h3>
+                    <p class="text-[11px] text-cream/60">Saved locally on this device</p>
+                </div>
+                <button id="close-history-btn" class="tap-btn p-1.5 rounded-lg text-cream/60 hover:text-cream hover:bg-celestial">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="history-list" class="p-3.5 overflow-y-auto space-y-2.5 flex-1">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-message" class="bg-cardBg border border-gold/60 text-cream text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+            Done
+        </div>
+    </div>
+
+    <!-- COMPLETE 78-CARD RIDER-WAITE-SMITH DECK & APP LOGIC -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_JOURNAL_KEY = 'arcana_lens_journal_v1';
+
+            // Spread Presets
+            const PRESETS = {
+                3: {
+                    'Past / Present / Future': ['Past', 'Present', 'Future'],
+                    'Situation / Action / Outcome': ['Situation', 'Action', 'Outcome'],
+                    'Mind / Body / Spirit': ['Mind', 'Body', 'Spirit'],
+                    'Custom': ['Position 1', 'Position 2', 'Position 3']
+                },
+                5: {
+                    'Past / Present / Hidden Influence / Advice / Outcome': ['Past', 'Present', 'Hidden Influence', 'Advice', 'Outcome'],
+                    'Custom': ['Position 1', 'Position 2', 'Position 3', 'Position 4', 'Position 5']
+                }
+            };
+
+            // Position framing phrases for tailored interpretation
+            const POSITION_CONTEXT = {
+                'Past': 'Shaping the foundation behind this moment',
+                'Present': 'Active energy surrounding you right now',
+                'Future': 'Where current momentum is heading',
+                'Situation': 'Core reality of what is unfolding',
+                'Action': 'Best move or approach to take',
+                'Outcome': 'Likely result if you follow this path',
+                'Mind': 'Mental focus, beliefs, and perspective',
+                'Body': 'Physical state, habits, and grounding',
+                'Spirit': 'Deeper intuition and soul lesson',
+                'Hidden Influence': 'Unseen factor quietly steering events',
+                'Advice': 'Guidance to navigate what comes next'
+            };
+
+            // Complete 78-Card Rider-Waite-Smith Deck (Offline)
+            const DECK = [
+                // 22 Major Arcana
+                { name: '0. The Fool', arcana: 'Major', suit: 'Major', element: 'Air', uk: 'Beginnings, leap of faith, innocence', um: 'A fresh chapter invites curiosity, spontaneity, and trust in the unknown.', rk: 'Recklessness, hesitation, naivety', rm: 'Pause before leaping; unchecked impulse or fear of change may be clouding judgment.' },
+                { name: 'I. The Magician', arcana: 'Major', suit: 'Major', element: 'Air', uk: 'Manifestation, skill, willpower', um: 'You already hold the tools and clarity needed to turn vision into tangible reality.', rk: 'Manipulation, scattered focus, untapped talent', rm: 'Energy is leaking through distraction or self-doubt; realign your intention with action.' },
+                { name: 'II. The High Priestess', arcana: 'Major', suit: 'Major', element: 'Water', uk: 'Intuition, mystery, inner knowing', um: 'Quiet the noise and listen inward; not all answers are meant to be forced into the open yet.', rk: 'Ignored intuition, secrets, disconnection', rm: 'You may be overriding your gut feelings or overlooking something hidden beneath the surface.' },
+                { name: 'III. The Empress', arcana: 'Major', suit: 'Major', element: 'Earth', uk: 'Abundance, nurturing, creativity', um: 'Fertile ground surrounds your efforts—nurture ideas, relationships, and yourself with patience.', rk: 'Creative block, over-giving, stagnation', rm: 'Depletion from caring too much for others calls for boundaries and self-restoration.' },
+                { name: 'IV. The Emperor', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Structure, authority, stability', um: 'Clear boundaries, discipline, and strategic leadership anchor this situation.', rk: 'Rigidity, control issues, lack of structure', rm: 'Excessive stubbornness or missing organization is creating unnecessary friction.' },
+                { name: 'V. The Hierophant', arcana: 'Major', suit: 'Major', element: 'Earth', uk: 'Tradition, wisdom, mentorship', um: 'Lean on proven frameworks, trusted mentors, or shared values for steady progress.', rk: 'Rebellion, dogma, breaking norms', rm: 'Question outdated rules and carve out a path that genuinely reflects your own beliefs.' },
+                { name: 'VI. The Lovers', arcana: 'Major', suit: 'Major', element: 'Air', uk: 'Alignment, choice, partnership', um: 'A meaningful bond or values-driven choice calls for authenticity and open-hearted commitment.', rk: 'Disharmony, misalignment, indecision', rm: 'Conflicting priorities or avoidance of a necessary choice is creating imbalance.' },
+                { name: 'VII. The Chariot', arcana: 'Major', suit: 'Major', element: 'Water', uk: 'Determination, victory, willpower', um: 'Focused drive moves you forward; harness opposing forces and stay locked on the goal.', rk: 'Lack of direction, aggression, stalled momentum', rm: 'Pulling in too many directions drains power—regain composure before pushing ahead.' },
+                { name: 'VIII. Strength', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Courage, compassion, quiet resilience', um: 'Gentle persistence and emotional steadiness achieve far more than brute force.', rk: 'Self-doubt, raw emotion, impatience', rm: 'Inner insecurity or exhaustion is making it harder to stay grounded; soften toward yourself.' },
+                { name: 'IX. The Hermit', arcana: 'Major', suit: 'Major', element: 'Earth', uk: 'Solitude, reflection, inner guidance', um: 'Step back from outside opinions to find honest clarity within your own stillness.', rk: 'Isolation, withdrawal, avoiding reflection', rm: 'Solitude may be tipping into loneliness—or you are rushing past needed introspection.' },
+                { name: 'X. Wheel of Fortune', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Cycles, turning point, destiny', um: 'The wheel is turning in a new direction; stay adaptable and welcome fortunate shifts.', rk: 'Resistance to change, bad timing, repeating cycles', rm: 'Fighting an inevitable shift prolongs friction; look for the lesson inside the loop.' },
+                { name: 'XI. Justice', arcana: 'Major', suit: 'Major', element: 'Air', uk: 'Truth, fairness, accountability', um: 'Cause and effect are in play—seek objectivity, honesty, and balanced decisions.', rk: 'Bias, unfairness, evasion', rm: 'Something is out of balance or unacknowledged; own your part and look closely at the facts.' },
+                { name: 'XII. The Hanged Man', arcana: 'Major', suit: 'Major', element: 'Water', uk: 'Pause, surrender, new perspective', um: 'Slow down and view this from a fresh angle; stillness now unlocks insight later.', rk: 'Stalling, martyrdom, resistance', rm: 'Dragging your feet or clinging to a dead end is keeping you unnecessarily suspended.' },
+                { name: 'XIII. Death', arcana: 'Major', suit: 'Major', element: 'Water', uk: 'Transformation, endings, rebirth', um: 'An old chapter is naturally closing to make space for something truer and lighter.', rk: 'Clinging, fear of endings, slow decay', rm: 'Holding onto what has already passed only delays the renewal waiting on the other side.' },
+                { name: 'XIV. Temperance', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Balance, moderation, alchemy', um: 'Blend patience with purpose; steady adjustment brings harmony back to the whole.', rk: 'Excess, imbalance, impatience', rm: 'Overcorrecting or rushing disrupts your flow—simplify and restore equilibrium.' },
+                { name: 'XV. The Devil', arcana: 'Major', suit: 'Major', element: 'Earth', uk: 'Attachment, temptation, shadow patterns', um: 'Notice where habits, cravings, or limiting stories feel heavier than they truly need to be.', rk: 'Release, awakening, breaking free', rm: 'You are recognizing the chains and reclaiming agency over old patterns.' },
+                { name: 'XVI. The Tower', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Disruption, breakthrough, upheaval', um: 'A sudden shake-up clears unstable foundations so something honest can be built.', rk: 'Avoided crisis, lingering tension, gradual shift', rm: 'Delaying an inevitable truth only stretches out the discomfort; let change clear the air.' },
+                { name: 'XVII. The Star', arcana: 'Major', suit: 'Major', element: 'Air', uk: 'Hope, healing, inspiration', um: 'Calm renewal arrives after the storm—trust the quiet optimism pulling you forward.', rk: 'Discouragement, doubt, disconnection', rm: 'Temporary cynicism hides the light; reconnect with small practices that restore faith.' },
+                { name: 'XVIII. The Moon', arcana: 'Major', suit: 'Major', element: 'Water', uk: 'Illusion, dreams, uncertainty', um: 'Not everything is clear right now; move gently through fog and watch for projections.', rk: 'Clarity emerging, released fear, confusion lifting', rm: 'Hidden truths or anxieties are surfacing so you can finally see the path plainly.' },
+                { name: 'XIX. The Sun', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Joy, vitality, clarity', um: 'Warmth, visibility, and genuine success illuminate this moment—step forward openly.', rk: 'Clouded optimism, minor delay, low energy', rm: 'Good energy is still present, just slightly muted; seek simplicity and rest.' },
+                { name: 'XX. Judgement', arcana: 'Major', suit: 'Major', element: 'Fire', uk: 'Awakening, reckoning, calling', um: 'A decisive moment of self-evaluation invites you to rise into your next level.', rk: 'Self-doubt, ignoring the call, harshness', rm: 'Over-criticism or fear of leaving the past behind keeps you from answering what is next.' },
+                { name: 'XXI. The World', arcana: 'Major', suit: 'Major', element: 'Earth', uk: 'Completion, wholeness, fulfillment', um: 'A major cycle completes gracefully, bringing integration, mastery, and readiness to expand.', rk: 'Unfinished business, shortcuts, delayed closure', rm: 'Tie up loose ends before starting the next chapter so you can step forward complete.' },
+
+                // 14 Wands (Fire)
+                { name: 'Ace of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Spark, inspiration, bold start', um: 'A surge of creative energy and enthusiasm opens the door to a new venture.', rk: 'Delayed spark, false start, low motivation', rm: 'Inspiration feels hesitant; clear distractions and start with one small step.' },
+                { name: 'Two of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Planning, horizons, choices', um: 'Look beyond the immediate horizon—mapping out a bigger vision pays off now.', rk: 'Fear of leaving comfort, poor planning', rm: 'Playing it overly safe or lacking a clear map keeps expansion on hold.' },
+                { name: 'Three of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Expansion, foresight, progress', um: 'Early efforts are gaining traction; stay patient as results begin moving toward you.', rk: 'Setbacks, narrow vision, impatience', rm: 'Unforeseen delays ask you to refine logistics without abandoning your ambition.' },
+                { name: 'Four of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Celebration, harmony, milestone', um: 'Joyful stability and shared milestones deserve to be appreciated right now.', rk: 'Tension at home, unstable base, overlooked win', rm: 'Small friction in your immediate circle calls for grounding and honest warmth.' },
+                { name: 'Five of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Competition, friction, brainstorming', um: 'Clashing ideas stir healthy debate, though too many voices can scatter progress.', rk: 'Avoided conflict, resolving tension', rm: 'Stepping back from petty ego battles brings relief—choose only the fights that matter.' },
+                { name: 'Six of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Recognition, victory, confidence', um: 'Your effort is seen and celebrated; receive credit gracefully and keep momentum going.', rk: 'Ego, delayed praise, self-doubt', rm: 'Do not tie your worth solely to outside applause; validate your own progress.' },
+                { name: 'Seven of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Perseverance, defense, standing firm', um: 'Hold your ground with conviction—your position is worth protecting against pressure.', rk: 'Overwhelm, giving up, defensiveness', rm: 'Constant pushback is tiring; decide what truly deserves your energy and let the rest go.' },
+                { name: 'Eight of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Speed, momentum, swift news', um: 'Things accelerate quickly now—clear communication and decisive action ride the wave.', rk: 'Delays, miscommunication, frantic pace', rm: 'Rushing creates crossed wires; slow down just enough to verify details.' },
+                { name: 'Nine of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Resilience, grit, last stretch', um: 'You are battered but close to the finish line; guard your boundaries and pace yourself.', rk: 'Burnout, paranoia, exhaustion', rm: 'Running on empty calls for rest or asking for backup instead of toughing it out alone.' },
+                { name: 'Ten of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Burden, overcommitment, duty', um: 'Carrying too much alone slows everything down; delegate or drop non-essential loads.', rk: 'Release, prioritizing, lighter load', rm: 'You are finally putting down obligations that were never yours to carry forever.' },
+                { name: 'Page of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Curiosity, exploration, fresh news', um: 'A playful spark of discovery invites you to experiment without overthinking outcomes.', rk: 'Scattered energy, hesitation, bad news', rm: 'Channel restless curiosity into one concrete try instead of bouncing around.' },
+                { name: 'Knight of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Passion, adventure, boldness', um: 'Dynamic, fearless energy charges forward—pair enthusiasm with follow-through.', rk: 'Impulsiveness, frustration, inconsistency', rm: 'Acting purely on adrenaline can burn bridges; check your direction before jumping.' },
+                { name: 'Queen of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Charisma, warmth, confidence', um: 'Radiant self-assurance and creative warmth naturally draw people and opportunities in.', rk: 'Jealousy, insecurity, dimmed spark', rm: 'Stop shrinking to make others comfortable—reclaim your authentic fire.' },
+                { name: 'King of Wands', arcana: 'Minor', suit: 'Wands', element: 'Fire', uk: 'Vision, leadership, boldness', um: 'Lead with big-picture conviction and inspire others through decisive, generous action.', rk: 'Domineering, haste, unrealistic goals', rm: 'Temper impatience with listening so vision stays grounded in reality.' },
+
+                // 14 Cups (Water)
+                { name: 'Ace of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'New emotion, love, open heart', um: 'Fresh emotional flow, compassion, and heartfelt connection are ready to blossom.', rk: 'Blocked emotion, emptiness, guarded heart', rm: 'Tend to your own emotional well first before trying to pour out for others.' },
+                { name: 'Two of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Partnership, harmony, mutual trust', um: 'Balanced respect and emotional alignment strengthen a key bond or collaboration.', rk: 'Misunderstanding, imbalance, disconnect', rm: 'An honest, gentle check-in can clear unspoken expectations between two people.' },
+                { name: 'Three of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Friendship, joy, community', um: 'Gather with supportive people—shared laughter and collaboration lift everyone.', rk: 'Overindulgence, gossip, social fatigue', rm: 'Step back from draining dynamics and invest in friendships that feel genuinely nourishing.' },
+                { name: 'Four of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Apathy, contemplation, missed offer', um: 'Dissatisfaction or preoccupation may be hiding a quiet opportunity sitting right in front of you.', rk: 'Re-engagement, acceptance, fresh awareness', rm: 'You are ready to look up from apathy and re-engage with life again.' },
+                { name: 'Five of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Grief, regret, focusing on loss', um: 'Honor the disappointment, yet notice the two cups still standing behind you.', rk: 'Healing, moving on, acceptance', rm: 'Forgiveness and perspective are allowing you to turn back toward what remains.' },
+                { name: 'Six of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Nostalgia, kindness, past ties', um: 'Warm memories, innocence, or reconnecting with someone from the past brings comfort.', rk: 'Stuck in past, idealizing, outgrowing', rm: 'Cherish the memory without letting it keep you from enjoying the present.' },
+                { name: 'Seven of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Choices, fantasy, illusion', um: 'Many tempting paths shimmer at once; ground your options in reality before committing.', rk: 'Clarity, narrowed focus, realism', rm: 'Daydreaming clears out, making it easier to pick the one path with real substance.' },
+                { name: 'Eight of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Walking away, deeper search', um: 'Leaving behind what no longer fulfills you clears the way for truer meaning.', rk: 'Hesitation, drifting, fear of leaving', rm: 'Wavering between staying and going drains peace—honestly name what you have outgrown.' },
+                { name: 'Nine of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Contentment, wishes, gratitude', um: 'Emotional satisfaction and quiet abundance reward your journey—savor the moment.', rk: 'Dissatisfaction, hollow win, excess', rm: 'Notice whether a wish truly feeds your heart rather than just looking good outside.' },
+                { name: 'Ten of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Harmony, belonging, fulfillment', um: 'Deep emotional peace and supportive connection surround home, heart, and community.', rk: 'Disrupted harmony, strained values', rm: 'Small honest conversations help rebuild warmth when expectations clash.' },
+                { name: 'Page of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Sensitivity, creative nudge, message', um: 'Stay open to gentle intuition, artistic sparks, or a heartfelt surprise message.', rk: 'Emotional immaturity, moodiness, blocks', rm: 'Don’t swallow your feelings or overreact—express them simply and creatively.' },
+                { name: 'Knight of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Romance, idealism, grace', um: 'Lead with sincerity, charm, and emotional intelligence toward what inspires your heart.', rk: 'Unrealistic expectations, mood swings', rm: 'Balance poetic ideals with steady action so promises match reality.' },
+                { name: 'Queen of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Empathy, intuition, calm depth', um: 'Compassionate presence and deep emotional wisdom guide you gracefully through waves.', rk: 'Emotional overwhelm, codependency', rm: 'Protect your sensitivity with clear boundaries so you don’t absorb everyone else’s stress.' },
+                { name: 'King of Cups', arcana: 'Minor', suit: 'Cups', element: 'Water', uk: 'Emotional mastery, diplomacy, poise', um: 'Respond with calm steadiness—hold space for feelings without being swept away.', rk: 'Repression, volatility, manipulation', rm: 'Check whether emotional control has turned into shutting down honest vulnerability.' },
+
+                // 14 Swords (Air)
+                { name: 'Ace of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Breakthrough, truth, mental clarity', um: 'A sharp insight cuts right through confusion—speak and act with crisp honesty.', rk: 'Clouded thinking, harsh words, confusion', rm: 'Hold off on major decisions until the mental fog lifts and facts settle.' },
+                { name: 'Two of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Stalemate, tough choice, truce', um: 'Avoiding a decision keeps peace temporarily, but the blindfold must come off soon.', rk: 'Information overload, forced choice', rm: 'New details break the deadlock, letting you finally choose with clearer eyes.' },
+                { name: 'Three of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Heartbreak, grief, hard truth', um: 'Painful honesty stings deeply right now, yet naming it begins real healing.', rk: 'Recovery, releasing sorrow, forgiveness', rm: 'The sharpest edge of grief is softening; allow yourself to breathe and heal.' },
+                { name: 'Four of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Rest, recovery, mental pause', um: 'Step back from noise and problem-solving—quiet rest restores your sharpness.', rk: 'Restlessness, burnout, ignoring rest', rm: 'Pushing through mental exhaustion delays clarity; schedule genuine downtime.' },
+                { name: 'Five of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Hollow win, ego clash, tension', um: 'Winning an argument at the cost of trust leaves everyone depleted—pick peace.', rk: 'Reconciliation, moving past drama', rm: 'Dropping the need to be right creates room to repair or peacefully disengage.' },
+                { name: 'Six of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Transition, calmer waters, relief', um: 'You are gradually leaving turbulent ground behind for steadier, clearer days.', rk: 'Emotional baggage, stalled move', rm: 'Moving forward feels slower when old worries still tag along—lighten the load.' },
+                { name: 'Seven of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Strategy, stealth, evasion', um: 'Act smart and guard your plans—also check if anyone is cutting corners or hiding truth.', rk: 'Confession, coming clean, self-deception', rm: 'Truth is surfacing; drop shortcuts and deal openly with what needs facing.' },
+                { name: 'Eight of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Feeling trapped, limiting thoughts', um: 'Mental narratives feel like a cage, yet more exits exist than fear lets you see.', rk: 'Liberation, new perspective, agency', rm: 'Self-limiting beliefs are loosening, revealing your freedom to step out.' },
+                { name: 'Nine of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Anxiety, worry, sleepless mind', um: 'Overthinking magnifies fears past midnight; share what weighs on you to shrink it.', rk: 'Relief, perspective, reaching out', rm: 'Worries begin losing their grip as reality proves gentler than worst-case thoughts.' },
+                { name: 'Ten of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Painful ending, rock bottom, closure', um: 'A difficult chapter has hit its final limit—dawn is already beginning behind it.', rk: 'Slow recovery, resilience, rising again', rm: 'The worst is behind you; salvage the lesson and rebuild gently.' },
+                { name: 'Page of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Sharp mind, curiosity, vigilance', um: 'Ask smart questions, verify facts, and stay nimble as new ideas spark.', rk: 'Gossip, impatience, scattered thoughts', rm: 'Pause before firing off quick reactions—let words settle into wisdom first.' },
+                { name: 'Knight of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Fast action, ambition, directness', um: 'Decisive momentum slices through hesitation—keep empathy in view while charging ahead.', rk: 'Bluntness, haste, tunnel vision', rm: 'Slow down before speaking or acting so intensity doesn’t turn reckless.' },
+                { name: 'Queen of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Discernment, honesty, independence', um: 'Clear boundaries and objective insight protect your peace without losing kindness.', rk: 'Coldness, bitterness, overly sharp', rm: 'Soften skepticism just enough so discernment doesn’t harden into isolation.' },
+                { name: 'King of Swords', arcana: 'Minor', suit: 'Swords', element: 'Air', uk: 'Logic, authority, fair judgment', um: 'Lead with calm intellect, ethical standards, and unbiased decision-making.', rk: 'Rigidity, manipulation, detachment', rm: 'Don’t hide behind cold logic when empathy and nuance are also needed.' },
+
+                // 14 Pentacles (Earth)
+                { name: 'Ace of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Opportunity, prosperity, solid seed', um: 'A grounded opportunity for wealth, work, or wellbeing is ready to be planted.', rk: 'Missed chance, poor timing, instability', rm: 'Strengthen your foundation before investing heavy time or money into a new offer.' },
+                { name: 'Two of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Juggling, flexibility, balance', um: 'Stay light on your feet while balancing competing priorities, budgets, or schedules.', rk: 'Overwhelmed, dropped balls, disorganization', rm: 'Simplify your plate—trying to juggle everything at once strains your rhythm.' },
+                { name: 'Three of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Teamwork, craft, collaboration', um: 'Quality work grows through shared expertise—listen, contribute, and build together.', rk: 'Misalignment, solo struggle, mediocre effort', rm: 'Clarify roles and standards so everyone is pulling toward the same blueprint.' },
+                { name: 'Four of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Security, saving, holding tight', um: 'Protecting resources builds safety, though gripping too tightly blocks healthy flow.', rk: 'Letting go, generosity, loosened grip', rm: 'Release fear-based hoarding and allow balanced exchange back into your life.' },
+                { name: 'Five of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Scarcity, hardship, feeling left out', um: 'A tough material or emotional patch feels isolating, yet support is closer than it appears.', rk: 'Recovery, help arriving, turning corner', rm: 'Financial or emotional strain is beginning to ease; accept help gracefully.' },
+                { name: 'Six of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Generosity, reciprocity, balance', um: 'Healthy give-and-take circulates abundance—both offering and receiving build trust.', rk: 'Strings attached, one-sidedness, debt', rm: 'Check for imbalances in who keeps giving and who keeps taking.' },
+                { name: 'Seven of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Patience, assessment, slow growth', um: 'Pause to review your progress; steady investments are maturing beneath the surface.', rk: 'Impatience, wasted effort, doubt', rm: 'Re-evaluate where your energy isn’t paying off and redirect it wisely.' },
+                { name: 'Eight of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Mastery, dedication, craft', um: 'Consistent practice and attention to detail sharpen your skills into real excellence.', rk: 'Perfectionism, boredom, shortcuts', rm: 'Avoid grinding on autopilot—reconnect with why the craft matters to you.' },
+                { name: 'Nine of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Independence, comfort, self-sufficiency', um: 'Enjoy the fruits of disciplined effort; pride in your own space is well-earned.', rk: 'Overwork, financial dependence, restlessness', rm: 'Remember to actually enjoy what you’ve built instead of only chasing more.' },
+                { name: 'Ten of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Legacy, wealth, lasting stability', um: 'Long-term security, family roots, and enduring rewards anchor your future.', rk: 'Short-term stress, family tension, shifting base', rm: 'Protect what truly lasts rather than trading stability for fleeting pressure.' },
+                { name: 'Page of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Study, practical goal, new skill', um: 'Approach this with beginner’s patience—small, steady learning pays dividends.', rk: 'Procrastination, lack of focus, shortcuts', rm: 'Turn vague ambition into one practical habit you can actually repeat daily.' },
+                { name: 'Knight of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Reliability, routine, steady progress', um: 'Methodical, dependable effort wins the long game even when progress feels quiet.', rk: 'Stagnation, stubbornness, boredom', rm: 'Routine keeps you grounded, but make sure it hasn’t turned into a rut.' },
+                { name: 'Queen of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Practical care, abundance, grounding', um: 'Blend warm generosity with smart resourcefulness to create a thriving environment.', rk: 'Neglecting self, material worry, smothering', rm: 'Ground yourself first—practical self-care stabilizes everything around you.' },
+                { name: 'King of Pentacles', arcana: 'Minor', suit: 'Pentacles', element: 'Earth', uk: 'Mastery, security, stewardship', um: 'Steady leadership, sound judgment, and patient wealth-building sustain success.', rk: 'Greed, rigidity, status focus', rm: 'Keep values anchored in integrity rather than measuring worth only by results.' }
+            ];
+
+            // App State
+            let state = {
+                size: 3,
+                presetName: 'Past / Present / Future',
+                labels: ['Past', 'Present', 'Future'],
+                slots: [null, null, null], // Each slot: { cardIndex, reversed }
+                querent: '',
+                activeSlotIndex: null,
+                suitFilter: 'All',
+                searchQuery: '',
+                journal: []
+            };
+
+            function loadJournal() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_JOURNAL_KEY);
+                    if (raw) state.journal = JSON.parse(raw) || [];
+                } catch (e) {
+                    state.journal = [];
+                }
+            }
+
+            function saveJournal() {
+                try {
+                    localStorage.setItem(STORAGE_JOURNAL_KEY, JSON.stringify(state.journal));
+                } catch (e) {
+                    console.warn('Could not save journal', e);
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                document.getElementById('toast-message').textContent = msg;
+                el.classList.remove('opacity-0');
+                el.classList.add('opacity-100');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.classList.remove('opacity-100');
+                    el.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            function getSuitBadgeClass(suit) {
+                switch (suit) {
+                    case 'Major': return 'bg-gold/15 border-gold/45 text-goldSoft';
+                    case 'Wands': return 'bg-amber-500/15 border-amber-400/40 text-amber-300';
+                    case 'Cups': return 'bg-sky-500/15 border-sky-400/40 text-sky-300';
+                    case 'Swords': return 'bg-slate-400/15 border-slate-300/40 text-slate-200';
+                    case 'Pentacles': return 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300';
+                    default: return 'bg-violetMuted/20 border-violetMuted/40 text-cream';
+                }
+            }
+
+            function getSuitSymbol(suit) {
+                switch (suit) {
+                    case 'Major': return '✦';
+                    case 'Wands': return '🔥';
+                    case 'Cups': return '💧';
+                    case 'Swords': return '⚔️';
+                    case 'Pentacles': return '🌿';
+                    default: return '✧';
+                }
+            }
+
+            function renderPresetsDropdown() {
+                const select = document.getElementById('preset-select');
+                const options = Object.keys(PRESETS[state.size]);
+                select.innerHTML = options.map(opt =>
+                    `<option value="${escapeHtml(opt)}" ${opt === state.presetName ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+                ).join('');
+            }
+
+            function renderSlots() {
+                const container = document.getElementById('slots-container');
+                const isThree = state.size === 3;
+
+                container.innerHTML = state.slots.map((slot, idx) => {
+                    const label = state.labels[idx] || `Position ${idx + 1}`;
+                    const widthClass = isThree
+                        ? 'min-w-[165px] flex-1'
+                        : 'min-w-[152px] sm:min-w-[160px] flex-1';
+
+                    if (!slot) {
+                        return `
+                            <div class="${widthClass} snap-start bg-cardBg/80 border border-dashed border-borderStar hover:border-gold/55 rounded-2xl p-2.5 flex flex-col justify-between transition min-h-[212px]">
+                                <div class="flex items-center gap-1.5 mb-2">
+                                    <span class="w-5 h-5 rounded-full bg-celestial border border-gold/40 text-gold text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                    <input type="text" data-label-idx="${idx}" value="${escapeHtml(label)}" aria-label="Position ${idx + 1} label"
+                                        class="w-full bg-transparent border-b border-transparent focus:border-gold/60 text-xs font-bold text-cream/90 focus:outline-none truncate" />
+                                </div>
+                                <button type="button" data-open-picker="${idx}" class="tap-btn flex-1 rounded-xl border border-borderStar/70 bg-celestial/60 hover:bg-cardBgHover flex flex-col items-center justify-center gap-2 p-3 transition">
+                                    <div class="w-9 h-9 rounded-full border border-gold/35 flex items-center justify-center text-gold text-lg">+</div>
+                                    <span class="text-[11px] font-semibold text-cream/65">Pick Card</span>
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    const card = DECK[slot.cardIndex];
+                    const reversed = slot.reversed;
+                    const badgeClass = getSuitBadgeClass(card.suit);
+                    const keywords = reversed ? card.rk : card.uk;
+
+                    return `
+                        <div class="${widthClass} snap-start bg-cardBg border ${reversed ? 'border-violetMuted/65' : 'border-gold/55'} rounded-2xl p-2.5 flex flex-col justify-between shadow-lg min-h-[212px] gold-glow">
+                            <!-- Top Label Row -->
+                            <div class="flex items-center justify-between gap-1 mb-2">
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                                    <span class="w-5 h-5 rounded-full bg-gold/15 border border-gold/50 text-gold text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                    <input type="text" data-label-idx="${idx}" value="${escapeHtml(label)}" aria-label="Position ${idx + 1} label"
+                                        class="w-full bg-transparent border-b border-transparent focus:border-gold/60 text-[11px] font-bold text-goldSoft focus:outline-none truncate" />
+                                </div>
+                                <button type="button" data-remove-slot="${idx}" title="Remove Card" class="tap-btn p-1 text-cream/45 hover:text-rose-400 transition">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <!-- Card Body -->
+                            <button type="button" data-open-picker="${idx}" class="tap-btn text-center flex-1 flex flex-col items-center justify-center bg-celestial/75 rounded-xl p-2.5 border border-borderStar/80 hover:border-gold/40 transition mb-2">
+                                <div class="card-emblem ${reversed ? 'emblem-reversed' : ''} text-2xl mb-1 leading-none select-none">${getSuitSymbol(card.suit)}</div>
+                                <div class="font-display font-bold text-xs text-cream leading-tight mb-1">${escapeHtml(card.name)}</div>
+                                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full border ${badgeClass} mb-1.5">${card.suit} • ${card.element}</span>
+                                <div class="text-[10px] text-cream/60 leading-tight line-clamp-2">${escapeHtml(keywords)}</div>
+                            </button>
+
+                            <!-- Upright / Reversed Toggle -->
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" data-flip-slot="${idx}" class="tap-btn py-1.5 rounded-lg text-[10px] font-bold border transition ${
+                                    reversed
+                                        ? 'bg-violetMuted/25 border-violetMuted text-cream'
+                                        : 'bg-gold/15 border-gold/55 text-goldSoft'
+                                }">
+                                    ${reversed ? '↓ Reversed' : '↑ Upright'}
+                                </button>
+                                <button type="button" data-open-picker="${idx}" class="tap-btn py-1.5 rounded-lg text-[10px] font-semibold bg-celestial border border-borderStar text-cream/75 hover:border-gold/40 transition">
+                                    Change
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Build Dynamic Synthesis Object
+            function buildSynthesis() {
+                const placed = state.slots
+                    .map((slot, idx) => slot ? { idx, label: state.labels[idx], card: DECK[slot.cardIndex], reversed: slot.reversed } : null)
+                    .filter(Boolean);
+
+                if (placed.length === 0) return null;
+
+                const suitCounts = { Major: 0, Wands: 0, Cups: 0, Swords: 0, Pentacles: 0 };
+                const elemCounts = { Fire: 0, Water: 0, Air: 0, Earth: 0 };
+                let majorCount = 0;
+                let reversedCount = 0;
+
+                placed.forEach(p => {
+                    suitCounts[p.card.suit] = (suitCounts[p.card.suit] || 0) + 1;
+                    elemCounts[p.card.element] = (elemCounts[p.card.element] || 0) + 1;
+                    if (p.card.arcana === 'Major') majorCount++;
+                    if (p.reversed) reversedCount++;
+                });
+
+                const uprightCount = placed.length - reversedCount;
+
+                // Dominant element
+                const sortedElems = Object.entries(elemCounts).sort((a, b) => b[1] - a[1]);
+                const topElem = sortedElems[0][0];
+                const topElemCount = sortedElems[0][1];
+                const elemThemes = {
+                    Fire: 'passion, bold initiative, and forward momentum (Wands / Fire)',
+                    Water: 'emotions, intuition, and relational depth (Cups / Water)',
+                    Air: 'clarity, truth, communication, and mental framing (Swords / Air)',
+                    Earth: 'stability, practical results, and grounded progress (Pentacles / Earth)'
+                };
+
+                const elemText = topElemCount >= 2
+                    ? `Strong emphasis on ${topElem} — ${elemThemes[topElem]}.`
+                    : `Balanced elemental spread with ${topElem} setting the subtle tone.`;
+
+                const arcanaText = majorCount >= 2
+                    ? `${majorCount} Major / ${placed.length - majorCount} Minor — big-picture, karmic turning points are actively shaping this reading.`
+                    : majorCount === 1
+                        ? `1 Major / ${placed.length - 1} Minor — everyday choices orbit one meaningful life lesson.`
+                        : `All Minor Arcana — focus rests on practical day-to-day choices within your immediate control.`;
+
+                const flowText = reversedCount === 0
+                    ? `All ${uprightCount} cards Upright — energy flows outward openly with clear momentum.`
+                    : uprightCount === 0
+                        ? `All ${reversedCount} cards Reversed — energy is deeply internalized, asking for reflection before acting.`
+                        : `${uprightCount} Upright / ${reversedCount} Reversed — a mix of external movement and inner recalibration.`;
+
+                // Weave 2–3 sentence narrative from first -> middle -> final card
+                const first = placed[0];
+                const last = placed[placed.length - 1];
+                const mid = placed.length >= 3 ? placed[Math.floor(placed.length / 2)] : null;
+
+                let narrative = `This reading begins with ${first.card.name} (${first.reversed ? 'Reversed' : 'Upright'}) in ${first.label}, highlighting ${(first.reversed ? first.card.rk : first.card.uk).toLowerCase()}.`;
+                if (placed.length >= 3 && mid && mid.idx !== first.idx && mid.idx !== last.idx) {
+                    narrative += ` At the heart of the spread, ${mid.card.name} (${mid.reversed ? 'Reversed' : 'Upright'}) in ${mid.label} brings focus to ${(mid.reversed ? mid.card.rk : mid.card.uk).toLowerCase()}.`;
+                }
+                if (last.idx !== first.idx) {
+                    narrative += ` The trajectory culminates in ${last.card.name} (${last.reversed ? 'Reversed' : 'Upright'}) for ${last.label}, pointing toward ${(last.reversed ? last.card.rk : last.card.uk).toLowerCase()}.`;
+                }
+
+                return { placed, elemText, arcanaText, flowText, narrative };
+            }
+
+            function renderInterpretation() {
+                const panel = document.getElementById('interpretation-panel');
+                const actionBar = document.getElementById('action-bar');
+                const syn = buildSynthesis();
+
+                if (!syn) {
+                    actionBar.classList.add('hidden');
+                    panel.innerHTML = `
+                        <div class="bg-cardBg/75 border border-borderStar rounded-2xl p-6 text-center">
+                            <div class="text-3xl mb-2 text-gold/80">✦</div>
+                            <h3 class="font-display font-bold text-sm text-gold mb-1">Awaiting Your Draw</h3>
+                            <p class="text-xs text-cream/60 max-w-xs mx-auto leading-relaxed">
+                                Tap any empty slot above to pick a card from the 78-card deck, or hit <strong>Draw</strong> for an instant random spread.
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                actionBar.classList.remove('hidden');
+
+                const synthesisHtml = `
+                    <div class="bg-cardBg border border-gold/40 rounded-2xl p-4 shadow-lg animate-fade-in">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <h3 class="font-display font-bold text-sm tracking-wide text-gold">Spread Synthesis</h3>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-goldSoft">${syn.placed.length} of ${state.size} Cards</span>
+                        </div>
+
+                        <p class="text-xs sm:text-[13px] text-cream/95 leading-relaxed mb-3 bg-celestial/70 border border-borderStar/80 rounded-xl p-3">
+                            ${escapeHtml(syn.narrative)}
+                        </p>
+
+                        <div class="grid grid-cols-1 gap-2 text-[11px]">
+                            <div class="bg-celestial/60 border border-borderStar/70 rounded-xl px-3 py-2">
+                                <span class="font-bold text-goldSoft">Element Balance:</span>
+                                <span class="text-cream/80"> ${escapeHtml(syn.elemText)}</span>
+                            </div>
+                            <div class="bg-celestial/60 border border-borderStar/70 rounded-xl px-3 py-2">
+                                <span class="font-bold text-violetMuted">Arcana Ratio:</span>
+                                <span class="text-cream/80"> ${escapeHtml(syn.arcanaText)}</span>
+                            </div>
+                            <div class="bg-celestial/60 border border-borderStar/70 rounded-xl px-3 py-2">
+                                <span class="font-bold text-goldSoft">Energy Flow:</span>
+                                <span class="text-cream/80"> ${escapeHtml(syn.flowText)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                const breakdownHtml = syn.placed.map(p => {
+                    const meaning = p.reversed ? p.card.rm : p.card.um;
+                    const keywords = p.reversed ? p.card.rk : p.card.uk;
+                    const posHint = POSITION_CONTEXT[p.label] || `Focusing on "${p.label}"`;
+                    const badgeClass = getSuitBadgeClass(p.card.suit);
+
+                    return `
+                        <div class="bg-cardBg border border-borderStar rounded-2xl p-3.5 shadow-md animate-fade-in">
+                            <div class="flex items-start justify-between gap-2 mb-1.5">
+                                <div>
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-gold mb-0.5">${p.idx + 1}. ${escapeHtml(p.label)}</div>
+                                    <h4 class="font-display font-bold text-sm text-cream">
+                                        ${escapeHtml(p.card.name)}
+                                        <span class="font-sans text-[11px] font-semibold ${p.reversed ? 'text-violetMuted' : 'text-goldSoft'}">(${p.reversed ? 'Reversed' : 'Upright'})</span>
+                                    </h4>
+                                </div>
+                                <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">${p.card.element}</span>
+                            </div>
+                            <div class="text-[10.5px] font-medium text-cream/55 mb-2 italic">${escapeHtml(posHint)} • ${escapeHtml(keywords)}</div>
+                            <p class="text-xs text-cream/90 leading-relaxed">${escapeHtml(meaning)}</p>
+                        </div>
+                    `;
+                }).join('');
+
+                panel.innerHTML = synthesisHtml + breakdownHtml;
+            }
+
+            // Format Plain-Text Reading for WhatsApp & Clipboard
+            function formatShareText(record = null) {
+                const querent = record ? record.querent : state.querent.trim();
+                const preset = record ? record.presetName : state.presetName;
+                const size = record ? record.size : state.size;
+                const slots = record ? record.slots : state.slots;
+                const labels = record ? record.labels : state.labels;
+
+                const placed = slots
+                    .map((slot, idx) => slot ? { idx, label: labels[idx], card: DECK[slot.cardIndex], reversed: slot.reversed } : null)
+                    .filter(Boolean);
+
+                if (placed.length === 0) return '';
+
+                let text = `✨ *Arcana Lens — Tarot Reading* ✨\n`;
+                text += `🃏 *Spread:* ${size}-Card (${preset})\n`;
+                if (querent) text += `❓ *For / Question:* ${querent}\n`;
+                text += `\n`;
+
+                placed.forEach(p => {
+                    const orient = p.reversed ? 'Reversed ↓' : 'Upright ↑';
+                    const meaning = p.reversed ? p.card.rm : p.card.um;
+                    text += `*${p.idx + 1}. ${p.label}:* ${p.card.name} (${orient})\n`;
+                    text += `_${meaning}_\n\n`;
+                });
+
+                if (record && record.narrative) {
+                    text += `🌌 *Overall Synthesis:*\n${record.narrative}`;
+                } else {
+                    const syn = buildSynthesis();
+                    if (syn) text += `🌌 *Overall Synthesis:*\n${syn.narrative}`;
+                }
+
+                return text.trim();
+            }
+
+            // Card Picker Modal Logic
+            function openPicker(slotIdx) {
+                state.activeSlotIndex = slotIdx;
+                const label = state.labels[slotIdx] || `Position ${slotIdx + 1}`;
+                document.getElementById('picker-title').textContent = `Pick Card — ${slotIdx + 1}. ${label}`;
+                document.getElementById('card-search-input').value = state.searchQuery;
+                renderPickerList();
+                document.getElementById('picker-modal').classList.remove('hidden');
+            }
+
+            function closePicker() {
+                state.activeSlotIndex = null;
+                document.getElementById('picker-modal').classList.add('hidden');
+            }
+
+            function renderPickerList() {
+                const list = document.getElementById('picker-list');
+                const q = state.searchQuery.trim().toLowerCase();
+
+                const filtered = DECK.map((card, idx) => ({ card, idx })).filter(({ card }) => {
+                    const suitMatch = state.suitFilter === 'All' || card.suit === state.suitFilter;
+                    const textMatch = !q ||
+                        card.name.toLowerCase().includes(q) ||
+                        card.uk.toLowerCase().includes(q) ||
+                        card.rk.toLowerCase().includes(q) ||
+                        card.suit.toLowerCase().includes(q);
+                    return suitMatch && textMatch;
+                });
+
+                if (filtered.length === 0) {
+                    list.innerHTML = `<div class="text-center py-8 text-xs text-cream/50">No cards match "${escapeHtml(state.searchQuery)}".</div>`;
+                    return;
+                }
+
+                list.innerHTML = filtered.map(({ card, idx }) => {
+                    const badgeClass = getSuitBadgeClass(card.suit);
+                    return `
+                        <button type="button" data-pick-card="${idx}" class="tap-btn w-full text-left bg-celestial/70 hover:bg-cardBgHover border border-borderStar hover:border-gold/50 rounded-xl p-2.5 flex items-center justify-between gap-2 transition">
+                            <div class="min-w-0">
+                                <div class="font-display font-bold text-xs text-cream truncate">${escapeHtml(card.name)}</div>
+                                <div class="text-[10px] text-cream/55 truncate mt-0.5">${escapeHtml(card.uk)}</div>
+                            </div>
+                            <span class="shrink-0 text-[9.5px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">${card.suit}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // History Drawer Logic
+            function renderHistoryCount() {
+                document.getElementById('history-count').textContent = state.journal.length;
+            }
+
+            function renderHistoryList() {
+                const list = document.getElementById('history-list');
+                renderHistoryCount();
+
+                if (state.journal.length === 0) {
+                    list.innerHTML = `<div class="text-center py-10 text-xs text-cream/50">No saved readings yet. Complete a spread and tap <strong>Save</strong> to keep it in your journal.</div>`;
+                    return;
+                }
+
+                list.innerHTML = state.journal.map(item => `
+                    <div class="bg-celestial/80 border border-borderStar rounded-2xl p-3 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-gold truncate">${escapeHtml(item.querent || `${item.size}-Card Spread`)}</div>
+                                <div class="text-[10px] text-cream/50">${escapeHtml(item.date)} • ${escapeHtml(item.presetName)}</div>
+                            </div>
+                            <button type="button" data-del-journal="${item.id}" class="tap-btn p-1 text-cream/40 hover:text-rose-400" aria-label="Delete">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="text-[11px] text-cream/75 line-clamp-2">${escapeHtml(item.narrative || '')}</div>
+                        <div class="flex gap-1.5 pt-1">
+                            <button type="button" data-load-journal="${item.id}" class="tap-btn flex-1 py-1.5 rounded-lg bg-cardBg border border-gold/40 text-goldSoft text-[10px] font-bold">Load</button>
+                            <button type="button" data-copy-journal="${item.id}" class="tap-btn flex-1 py-1.5 rounded-lg bg-cardBg border border-borderStar text-cream text-[10px] font-semibold">Copy</button>
+                            <button type="button" data-wa-journal="${item.id}" class="tap-btn flex-1 py-1.5 rounded-lg bg-whatsapp/20 border border-whatsapp/50 text-whatsapp text-[10px] font-bold">WhatsApp</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            async function copyText(text) {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(text);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                    }
+                    showToast('Reading copied to clipboard!');
+                } catch (e) {
+                    showToast('Copy failed');
+                }
+            }
+
+            function shareToWhatsApp(text) {
+                if (!text) return;
+                const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
+
+            function switchSpreadSize(newSize) {
+                if (state.size === newSize) return;
+                state.size = newSize;
+                const defaultPreset = Object.keys(PRESETS[newSize])[0];
+                state.presetName = defaultPreset;
+                state.labels = [...PRESETS[newSize][defaultPreset]];
+
+                const nextSlots = new Array(newSize).fill(null);
+                for (let i = 0; i < Math.min(state.slots.length, newSize); i++) {
+                    nextSlots[i] = state.slots[i];
+                }
+                state.slots = nextSlots;
+
+                document.getElementById('size-3-btn').className = newSize === 3
+                    ? 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gold text-celestial transition'
+                    : 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-cream/75 hover:text-cream transition';
+                document.getElementById('size-5-btn').className = newSize === 5
+                    ? 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gold text-celestial transition'
+                    : 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-cream/75 hover:text-cream transition';
+
+                renderPresetsDropdown();
+                renderSlots();
+                renderInterpretation();
+            }
+
+            function quickDrawEmptySlots() {
+                const usedIndices = new Set(state.slots.filter(Boolean).map(s => s.cardIndex));
+                let drawn = 0;
+                for (let i = 0; i < state.slots.length; i++) {
+                    if (!state.slots[i]) {
+                        const available = [];
+                        for (let c = 0; c < DECK.length; c++) {
+                            if (!usedIndices.has(c)) available.push(c);
+                        }
+                        if (available.length === 0) break;
+                        const pick = available[Math.floor(Math.random() * available.length)];
+                        usedIndices.add(pick);
+                        state.slots[i] = { cardIndex: pick, reversed: Math.random() < 0.3 };
+                        drawn++;
+                    }
+                }
+                if (drawn === 0) {
+                    showToast('All slots are already filled');
+                } else {
+                    renderSlots();
+                    renderInterpretation();
+                    showToast(`Drew ${drawn} card${drawn > 1 ? 's' : ''}`);
+                }
+            }
+
+            function bindEvents() {
+                document.getElementById('size-3-btn').addEventListener('click', () => switchSpreadSize(3));
+                document.getElementById('size-5-btn').addEventListener('click', () => switchSpreadSize(5));
+
+                document.getElementById('preset-select').addEventListener('change', (e) => {
+                    const name = e.target.value;
+                    state.presetName = name;
+                    state.labels = [...PRESETS[state.size][name]];
+                    renderSlots();
+                    renderInterpretation();
+                });
+
+                document.getElementById('querent-input').addEventListener('input', (e) => {
+                    state.querent = e.target.value;
+                });
+
+                document.getElementById('shuffle-draw-btn').addEventListener('click', quickDrawEmptySlots);
+
+                document.getElementById('clear-spread-btn').addEventListener('click', () => {
+                    state.slots = new Array(state.size).fill(null);
+                    renderSlots();
+                    renderInterpretation();
+                    showToast('Spread cleared');
+                });
+
+                // Slots Interactions
+                const slotsContainer = document.getElementById('slots-container');
+                slotsContainer.addEventListener('click', (e) => {
+                    const pickBtn = e.target.closest('[data-open-picker]');
+                    if (pickBtn) {
+                        openPicker(parseInt(pickBtn.dataset.openPicker, 10));
+                        return;
+                    }
+                    const flipBtn = e.target.closest('[data-flip-slot]');
+                    if (flipBtn) {
+                        const idx = parseInt(flipBtn.dataset.flipSlot, 10);
+                        if (state.slots[idx]) {
+                            state.slots[idx].reversed = !state.slots[idx].reversed;
+                            renderSlots();
+                            renderInterpretation();
+                        }
+                        return;
+                    }
+                    const remBtn = e.target.closest('[data-remove-slot]');
+                    if (remBtn) {
+                        const idx = parseInt(remBtn.dataset.removeSlot, 10);
+                        state.slots[idx] = null;
+                        renderSlots();
+                        renderInterpretation();
+                    }
+                });
+
+                slotsContainer.addEventListener('input', (e) => {
+                    if (e.target.matches('input[data-label-idx]')) {
+                        const idx = parseInt(e.target.dataset.labelIdx, 10);
+                        state.labels[idx] = e.target.value;
+                        renderInterpretation();
+                    }
+                });
+
+                // Picker Modal Events
+                document.getElementById('close-picker-btn').addEventListener('click', closePicker);
+                document.getElementById('picker-modal').addEventListener('click', (e) => {
+                    if (e.target.id === 'picker-modal') closePicker();
+                });
+
+                document.getElementById('card-search-input').addEventListener('input', (e) => {
+                    state.searchQuery = e.target.value;
+                    renderPickerList();
+                });
+
+                document.getElementById('suit-tabs').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.suit-tab');
+                    if (!btn) return;
+                    state.suitFilter = btn.dataset.suit;
+                    document.querySelectorAll('.suit-tab').forEach(b => {
+                        const active = b.dataset.suit === state.suitFilter;
+                        b.className = active
+                            ? 'suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-gold text-celestial transition'
+                            : 'suit-tab tap-btn shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-celestial border border-borderStar text-cream/80 transition';
+                    });
+                    renderPickerList();
+                });
+
+                document.getElementById('picker-list').addEventListener('click', (e) => {
+                    const btn = e.target.closest('[data-pick-card]');
+                    if (!btn || state.activeSlotIndex === null) return;
+                    const cardIndex = parseInt(btn.dataset.pickCard, 10);
+                    state.slots[state.activeSlotIndex] = { cardIndex, reversed: false };
+                    closePicker();
+                    renderSlots();
+                    renderInterpretation();
+                });
+
+                // Share & Journal Actions
+                document.getElementById('whatsapp-share-btn').addEventListener('click', () => {
+                    shareToWhatsApp(formatShareText());
+                });
+
+                document.getElementById('copy-reading-btn').addEventListener('click', () => {
+                    copyText(formatShareText());
+                });
+
+                document.getElementById('save-journal-btn').addEventListener('click', () => {
+                    const syn = buildSynthesis();
+                    if (!syn) return;
+                    const entry = {
+                        id: String(Date.now()),
+                        date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                        querent: state.querent.trim(),
+                        size: state.size,
+                        presetName: state.presetName,
+                        labels: [...state.labels],
+                        slots: JSON.parse(JSON.stringify(state.slots)),
+                        narrative: syn.narrative
+                    };
+                    state.journal.unshift(entry);
+                    saveJournal();
+                    renderHistoryCount();
+                    showToast('Saved to Reading Journal!');
+                });
+
+                // History Drawer Events
+                document.getElementById('open-history-btn').addEventListener('click', () => {
+                    renderHistoryList();
+                    document.getElementById('history-drawer').classList.remove('hidden');
+                });
+                document.getElementById('close-history-btn').addEventListener('click', () => {
+                    document.getElementById('history-drawer').classList.add('hidden');
+                });
+                document.getElementById('history-drawer').addEventListener('click', (e) => {
+                    if (e.target.id === 'history-drawer') {
+                        document.getElementById('history-drawer').classList.add('hidden');
+                    }
+                    const delBtn = e.target.closest('[data-del-journal]');
+                    if (delBtn) {
+                        state.journal = state.journal.filter(j => j.id !== delBtn.dataset.delJournal);
+                        saveJournal();
+                        renderHistoryList();
+                        return;
+                    }
+                    const loadBtn = e.target.closest('[data-load-journal]');
+                    if (loadBtn) {
+                        const item = state.journal.find(j => j.id === loadBtn.dataset.loadJournal);
+                        if (item) {
+                            state.size = item.size;
+                            state.presetName = item.presetName;
+                            state.labels = [...item.labels];
+                            state.slots = JSON.parse(JSON.stringify(item.slots));
+                            state.querent = item.querent || '';
+                            document.getElementById('querent-input').value = state.querent;
+                            document.getElementById('size-3-btn').className = item.size === 3
+                                ? 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gold text-celestial transition'
+                                : 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-cream/75 hover:text-cream transition';
+                            document.getElementById('size-5-btn').className = item.size === 5
+                                ? 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-gold text-celestial transition'
+                                : 'tap-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold text-cream/75 hover:text-cream transition';
+                            renderPresetsDropdown();
+                            renderSlots();
+                            renderInterpretation();
+                            document.getElementById('history-drawer').classList.add('hidden');
+                            showToast('Reading loaded');
+                        }
+                        return;
+                    }
+                    const copyBtn = e.target.closest('[data-copy-journal]');
+                    if (copyBtn) {
+                        const item = state.journal.find(j => j.id === copyBtn.dataset.copyJournal);
+                        if (item) copyText(formatShareText(item));
+                        return;
+                    }
+                    const waBtn = e.target.closest('[data-wa-journal]');
+                    if (waBtn) {
+                        const item = state.journal.find(j => j.id === waBtn.dataset.waJournal);
+                        if (item) shareToWhatsApp(formatShareText(item));
+                    }
+                });
+            }
+
+            // Init
+            loadJournal();
+            renderPresetsDropdown();
+            renderSlots();
+            renderInterpretation();
+            renderHistoryCount();
+            bindEvents();
+        })();
+    </script>
+</body>
+</html>
